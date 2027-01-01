@@ -189,6 +189,17 @@ class PagesTest(unittest.TestCase):
         self.assertIn('<a href="/projects/one/">One</a>', pages["projects/index.html"])
         self.assertIn("<p>Project one</p>", pages["projects/one/index.html"])
 
+    def test_link_preview(self):
+        page = (
+            "---\ntitle: Shared\ndate: 2026-01-04\ndescription: Shared description\n"
+            'images: ["/images/banner.png"]\n---\nText\n'
+        )
+        html = build(files={"content/posts/shared.md": page})["posts/shared/index.html"]
+        self.assertIn('<meta property="og:title" content="Shared">', html)
+        self.assertIn('<meta property="og:description" content="Shared description">', html)
+        self.assertIn('<meta property="og:image" content="https://example.org/images/banner.png">', html)
+        self.assertIn('<meta name="twitter:card" content="summary_large_image">', html)
+
     def test_wiki(self):
         files = {
             "content/cheatsheets/_index.md": "---\ntitle: Cheatsheets\ntype: wiki\ndescription: All of them\n---\n",

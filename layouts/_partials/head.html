@@ -29,4 +29,6 @@
   <link rel="mask-icon" href="{{ "images/safari-pinned-tab.svg" | relURL }}">
   <link rel="shortcut icon" href="{{ default "images/brandIcon.svg" .Site.Params.brandIconFile | relURL }}">
   <meta name="theme-color" content="#000000">
+  {{ partial "opengraph.html" . }}
+  {{ partial "twitter_cards.html" . }}
 </head>
