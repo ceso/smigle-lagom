@@ -19,7 +19,7 @@ Smigle lagom is a minimalist Hugo theme focused on simplicity, performance, and 
 
 Smigle lagom streamlines the original theme by:
 
-* [Shortcodes](#shortcodes): `big_text`, `image`, `notice` and `youtube`
+* [Shortcodes](#shortcodes): `big_text`, `image`, `notice`, `terminal` and `youtube`
 * [Wiki layout](#wiki-pages) with a sidebar
 * Table of contents of every post, drawn as a text tree
 * Optional [nag](#javascript-nag) against JavaScript, from [disable-javascript.org](https://disable-javascript.org)
@@ -356,7 +356,7 @@ draft: false
 categories: ["Technology"]
 tags: ["hugo", "tutorial"]
 subtitle: "Shown below the title"
-description: "Shown on the homepage, below the title of the post"
+description: "Shown on the homepage, in search engines and in link previews"
 summary: "Used in the metadata of the page"
 ---
 ```
@@ -449,6 +449,8 @@ Besides the built-in shortcodes of Hugo, the theme has these:
 | `big_text` | Text twice as big, in orange | |
 | `image` | Image | `src`, `alt`, `position` (`left` by default, or `center`) |
 | `notice` | Highlighted box, accepts Markdown | |
+| `terminal` | [Terminal](#terminal) that types its commands, made with CSS | `prompt` (`user@localhost:~$` by default) |
+| `terminal_image` | Image with text next to it, only inside `terminal` | `src`, `alt`, `colors` |
 | `youtube` | Thumbnail with a link to the video, without an embedded player | `id`, `title` |
 
 ```markdown
@@ -462,6 +464,29 @@ Channel {{< big_text >}}128{{< /big_text >}}
 ```
 
 You can add your own in the `layouts/_shortcodes` directory of your site.
+
+#### Terminal
+
+```markdown
+{{< terminal prompt="me@host:~$" >}}
+$ whoami
+A nerd
+
+$ fastfetch
+{{< terminal_image src="images/photo.jpg" alt="Me" >}}
+OS: Linux
+Shell: bash
+{{< /terminal_image >}}
+{{< /terminal >}}
+```
+
+- A line that starts with `$ ` is a command: it gets the prompt and is typed when the page opens. Any other line is output.
+- Everything is shown as plain text: HTML, Markdown and other shortcodes don't work inside.
+- On small screens, a list such as `one,two,three` at the end of a line continues below its first item.
+- `terminal_image` draws the image with few colors, like an old screen. `src` is a path in the `assets` directory of your site, so the original isn't published.
+- `colors` is a list of at least 2 colors, such as `"000000,ff8000"`. Without it, the image is green.
+- In the text next to the image, `Name:` at the start of a line is highlighted.
+- The animations are only CSS, and are off for visitors who prefer reduced motion.
 
 ### Taxonomies
 

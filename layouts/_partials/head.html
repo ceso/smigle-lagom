@@ -4,7 +4,7 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <style type="text/css">body{font-family:monospace;}</style>
 
-  <meta name="description" content="{{ if .Summary }}{{ .Summary | plainify | truncate 160 }}{{ else }}{{ .Site.Params.Description }}{{ end }}" />
+  <meta name="description" content="{{ if .Description }}{{ .Description }}{{ else if .Summary }}{{ .Summary | plainify | truncate 160 }}{{ else }}{{ .Site.Params.Description }}{{ end }}" />
   <meta name="keywords" content="{{ with .Params.tags }}{{ delimit . ", " }}{{ end }}" />
   <meta name="categories" content="{{ with .Params.categories }}{{ delimit . ", " }}{{ end }}" />
 

@@ -3,8 +3,10 @@
 import json
 import re
 import subprocess
+import struct
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 
 THEME = Path(__file__).resolve().parent.parent
@@ -30,7 +32,7 @@ def build(params=None, files=None, **config):
         for name, content in {**POSTS, **(files or {})}.items():
             path = site / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(content)
+            path.write_bytes(content if isinstance(content, bytes) else content.encode())
         result = subprocess.run(
             ["hugo", "--source", site, "--themesDir", THEME.parent, "--destination", site / "public", "--panicOnWarning"],
             capture_output=True,
@@ -44,6 +46,21 @@ def build(params=None, files=None, **config):
 def build_post(body, **options):
     page = f"---\ntitle: Tested\ndate: 2026-01-04\n---\n{body}\n"
     return build(files={"content/posts/tested.md": page}, **options)["posts/tested/index.html"]
+
+
+def png(width=8, height=8):
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    pixels = (b"\x00" + b"\xff\x80\x00" * width) * height
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b"")
+
+
+def build_terminal(body, prompt="me@host:~$", files=None):
+    page = f'---\ntitle: Tested\n---\n{{{{< terminal prompt="{prompt}" >}}}}\n{body}\n{{{{< /terminal >}}}}\n'
+    html = build(files={"content/posts/tested.md": page, "assets/photo.png": png(), **(files or {})})
+    return html["posts/tested/index.html"]
 
 
 class DefaultsTest(unittest.TestCase):
@@ -208,6 +225,11 @@ class PagesTest(unittest.TestCase):
         self.assertIn('<meta property="og:image" content="https://example.org/images/banner.png">', html)
         self.assertIn('<meta name="twitter:card" content="summary_large_image">', html)
 
+    def test_meta_description(self):
+        pages = build()
+        self.assertIn('<meta name="description" content="First description" />', pages["posts/first/index.html"])
+        self.assertRegex(pages["posts/second/index.html"], r'<meta name="description" content="Text\s*" />')
+
     def test_wiki(self):
         files = {
             "content/cheatsheets/_index.md": "---\ntitle: Cheatsheets\ntype: wiki\ndescription: All of them\n---\n",
@@ -220,6 +242,69 @@ class PagesTest(unittest.TestCase):
                 self.assertIn('<html lang="en-GB">', html)
                 self.assertIn(f"<p>{description}</p>", html)
                 self.assertIn('class="sidebar"', html)
+
+
+class TerminalTest(unittest.TestCase):
+    def test_commands_and_output(self):
+        html = build_terminal("$ whoami\nme\n\n$ id")
+        self.assertRegex(html, r'me@host:~\$</span> <span class="terminal-command"[^>]*>whoami</span>')
+        self.assertRegex(html, r'<div class="terminal-line terminal-output"[^>]*>me</div><br>')
+        self.assertEqual(html.count('class="terminal-command"'), 2)
+        self.assertEqual(html.count('class="terminal-cursor"'), 1)
+
+    def test_commands_wait_for_the_previous_ones(self):
+        html = build_terminal("$ whoami\nme\n$ id")
+        starts = [float(start) for start in re.findall(r"--start: ([\d.]+)s", html)]
+        self.assertEqual(starts, sorted(starts))
+        self.assertIn("--typing: 0.30s; --length: 6", html)
+
+    def test_long_lists_break_after_a_comma(self):
+        self.assertIn("one,<wbr>two,<wbr>three</div>", build_terminal("one,two,three"))
+
+    def test_long_lists_continue_in_their_column(self):
+        html = build_terminal("cloud  2 aws,azure\nText, with a comma")
+        self.assertRegex(html, r'--indent: 9">cloud  2 aws,<wbr>azure</div>')
+        self.assertRegex(html, r'--indent: 0">Text,<wbr> with a comma</div>')
+
+    def test_text_is_never_html(self):
+        attack = "<script>alert(1)</script><img src=x onerror=alert(1)>"
+        html = build_terminal(
+            f"$ {attack}\n{attack}\n"
+            f"{{{{< terminal_image src=\"photo.png\" alt=`\"><script>alert(1)</script>` >}}}}\n"
+            f"{attack}\nKey{attack}: {attack}\n{{{{< /terminal_image >}}}}",
+            prompt="<script>alert(1)</script>",
+        )
+        self.assertNotIn("<script", html)
+        self.assertNotIn("<img src=x", html)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
+
+    def test_image_is_processed_and_the_original_is_not_published(self):
+        html = build_terminal('{{< terminal_image src="photo.png" alt="A photo" >}}\nOS: Linux\n{{< /terminal_image >}}')
+        self.assertRegex(html, r'<img src="/photo_hu_?[^"]+\.png" width="368" height="368" alt="A photo">')
+        self.assertNotIn('"/photo.png"', html)
+        self.assertIn('<span class="terminal-prompt">me@host</span><br>-------<br>', html)
+        self.assertIn('<span class="terminal-prompt">OS:</span> Linux', html)
+
+    def test_image_accepts_colors(self):
+        build_terminal('{{< terminal_image src="photo.png" alt="" colors="000000, ff8000" >}}{{< /terminal_image >}}')
+
+    def test_bad_image_parameters_are_refused(self):
+        bad = {
+            "is not a color": 'src="photo.png" colors="000000,red;}"',
+            "needs at least 2 colors": 'src="photo.png" colors="000000"',
+            "is not in assets": 'src="../hugo.json"',
+            "is not a gif, jpeg, png or webp": 'src="photo.svg"',
+        }
+        for message, parameters in bad.items():
+            with self.subTest(parameters=parameters), self.assertRaisesRegex(AssertionError, message):
+                build_terminal(
+                    f"{{{{< terminal_image {parameters} >}}}}{{{{< /terminal_image >}}}}",
+                    files={"assets/photo.svg": '<svg xmlns="http://www.w3.org/2000/svg"/>'},
+                )
+
+    def test_image_outside_a_terminal_is_refused(self):
+        with self.assertRaisesRegex(AssertionError, "must be inside terminal"):
+            build_post('{{< terminal_image src="photo.png" >}}{{< /terminal_image >}}')
 
 
 if __name__ == "__main__":

@@ -1,0 +1,48 @@
+{{- /* layouts/_shortcodes/terminal.html */ -}}
+{{- $prompt := .Get "prompt" | default "user@localhost:~$" -}}
+{{- $name := index (split $prompt ":") 0 -}}
+{{- $images := .Store.Get "images" | default dict -}}
+{{- $time := 0.3 -}}
+<div class="terminal">
+{{- range split (strings.Trim (replace .Inner "\r" "") "\n") "\n" -}}
+  {{- $start := printf "%.2f" $time -}}
+  {{- if strings.HasPrefix . "$ " -}}
+    {{- $command := strings.TrimPrefix "$ " . -}}
+    {{- $length := strings.RuneCount $command -}}
+    {{- $typing := mul $length 0.05 -}}
+    <div class="terminal-line" style="--start: {{ $start }}s"><span class="terminal-prompt">{{ $prompt }}</span> <span class="terminal-command" style="--start: {{ printf "%.2f" (add $time 0.3) }}s; --typing: {{ printf "%.2f" $typing }}s; --length: {{ $length }}">{{ $command }}</span></div>
+    {{- $time = add $time 0.3 $typing 0.2 -}}
+  {{- else if index $images . -}}
+    {{- with index $images . -}}
+      <div class="terminal-line terminal-fetch" style="--start: {{ $start }}s"><span class="terminal-image"><img src="{{ .src }}" width="{{ .width }}" height="{{ .height }}" alt="{{ .alt }}"></span>
+      {{- with .info -}}
+        <span class="terminal-info"><span class="terminal-prompt">{{ $name }}</span><br>{{ strings.Repeat (strings.RuneCount $name) "-" }}
+        {{- range split . "\n" -}}
+          <br>
+          {{- with findRESubmatch `^([^\s:][^:]*:)(.*)$` . -}}
+            <span class="terminal-prompt">{{ index . 0 1 }}</span>{{ index . 0 2 }}
+          {{- else -}}
+            {{ . }}
+          {{- end -}}
+        {{- end -}}
+        </span>
+      {{- end -}}
+      </div>
+    {{- end -}}
+  {{- else if strings.TrimSpace . -}}
+    {{- $indent := 0 -}}
+    {{- with findRESubmatch `^(.*\s)[^\s,]+,\S+$` . -}}
+      {{- $indent = strings.RuneCount (index . 0 1) -}}
+    {{- end -}}
+    <div class="terminal-line terminal-output" style="--start: {{ $start }}s; --indent: {{ $indent }}">
+    {{- range $index, $part := split . "," -}}
+      {{- if $index -}},<wbr>{{- end -}}
+      {{- $part -}}
+    {{- end -}}
+    </div>
+  {{- else -}}
+    <br>
+  {{- end -}}
+{{- end -}}
+<br><div class="terminal-line" style="--start: {{ printf "%.2f" $time }}s" aria-hidden="true"><span class="terminal-prompt">{{ $prompt }}</span> <span class="terminal-cursor"></span></div></div>
+{{- /* # eof */ -}}

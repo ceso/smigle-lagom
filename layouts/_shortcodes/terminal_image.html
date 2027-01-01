@@ -1,0 +1,34 @@
+{{- /* layouts/_shortcodes/terminal_image.html */ -}}
+{{- $src := .Get "src" -}}
+{{- $image := resources.Get $src -}}
+{{- $colors := slice -}}
+{{- range split (.Get "colors" | default "") "," -}}
+  {{- with strings.TrimSpace . -}}
+    {{- if not (findRE `^[0-9a-fA-F]{6}$` .) -}}
+      {{- errorf "terminal_image: %q in colors is not a color like 00ff00" . -}}
+    {{- end -}}
+    {{- $colors = $colors | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- if not .Parent -}}
+  {{- errorf "terminal_image: must be inside terminal" -}}
+{{- else if not $image -}}
+  {{- errorf "terminal_image: src %q is not in assets" $src -}}
+{{- else if not (in (slice "gif" "jpeg" "png" "webp") $image.MediaType.SubType) -}}
+  {{- errorf "terminal_image: src %q is not a gif, jpeg, png or webp" $src -}}
+{{- else if eq (len $colors) 1 -}}
+  {{- errorf "terminal_image: colors needs at least 2 colors" -}}
+{{- else -}}
+  {{- $filters := slice (images.Saturation 35) (images.Contrast 10) -}}
+  {{- if not $colors -}}
+    {{- $filters = slice images.Grayscale (images.Gamma 0.65) (images.Contrast 20) -}}
+    {{- $colors = slice "000000" "004600" "008200" "00be00" "00ff00" -}}
+  {{- end -}}
+  {{- $filters = $filters | append (images.Dither (dict "colors" $colors "method" "Atkinson")) -}}
+  {{- $result := ($image.Process "resize 368x png").Filter $filters -}}
+  {{- $key := printf "terminal_image_%d" .Ordinal -}}
+  {{- $info := strings.Trim (replace .Inner "\r" "") "\n" -}}
+  {{- .Parent.Store.SetInMap "images" $key (dict "src" $result.RelPermalink "width" $result.Width "height" $result.Height "alt" (.Get "alt") "info" $info) -}}
+  {{- $key -}}
+{{- end -}}
+{{- /* # eof */ -}}
