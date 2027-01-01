@@ -1,9 +1,12 @@
 {{/* disable-javascript.org integration */}}
 {{/* Changes tab title/favicon when the tab goes to background, shows overlay on return */}}
-{{/* Custom message: set disableJsMessageFile in site params to a file path (relative to project root) */}}
+{{/* Nag, disabled by default: set javascriptNag.enabled to true in site params */}}
+{{/* Custom message: set javascriptNag.messageFile in site params to a file path (relative to project root) */}}
+
+{{ if .Site.Params.javascriptNag.enabled }}
 
 {{ $customMsg := "" }}
-{{ with .Site.Params.disableJsMessageFile }}
+{{ with .Site.Params.javascriptNag.messageFile }}
 {{ $customMsg = readFile . }}
 {{ end }}
 
@@ -216,3 +219,4 @@
     new favicons();
   })();
 </script>
+{{ end }}

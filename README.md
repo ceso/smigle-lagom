@@ -1,14 +1,16 @@
 # Smigle lagom
 
+[![Test and release](https://github.com/ceso/smigle-lagom/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/ceso/smigle-lagom/actions/workflows/release.yml)
+
 ## Overview
 
-Smigle lagom is a minimalist Hugo theme focused on simplicity, performance, and privacy. It was created as a streamlined alternative to the original [Smigle](https://gitlab.com/ian-s-mcb/smigle-hugo-theme) theme, removing unnecessary elements while maintaining the core principles of being lightweight with no JavaScript or tracking.
+Smigle lagom is a minimalist Hugo theme focused on simplicity, performance, and privacy. It was created as a streamlined alternative to the original [Smigle](https://gitlab.com/ian-s-mcb/smigle-hugo-theme) theme, removing unnecessary elements while maintaining the core principles of being lightweight with no JavaScript (except for a script insisting to NOT use JavaScript, but it's disabled by default. You need to enable it) or tracking.
 
 ### Core Principles
 
-* **No JavaScript** - Pure HTML and CSS for maximum performance
+* **No JavaScript** - Pure HTML and CSS. The only exception is a [nag](#javascript-nag) that tells visitors to NOT use JavaScript, disabled by default
 * **No Tracking** - No Google analytics, cookies, or any user tracking
-* **No External Dependencies** - No external fonts, comment sections, or CDN resources
+* **No External Dependencies** - No external fonts, comment sections, or CDN resources (only the `youtube` shortcode loads a thumbnail from YouTube)
 * **Minimal Design** - Focus on content without distractions
 
 ## Features
@@ -17,8 +19,10 @@ Smigle lagom is a minimalist Hugo theme focused on simplicity, performance, and 
 
 Smigle lagom streamlines the original theme by:
 
-* Shortcode for image
-* Wiki style added
+* [Shortcodes](#shortcodes): `big_text`, `image`, `notice` and `youtube`
+* [Wiki layout](#wiki-pages) with a sidebar
+* Table of contents of every post, drawn as a text tree
+* Optional [nag](#javascript-nag) against JavaScript, from [disable-javascript.org](https://disable-javascript.org)
 * Self-Customizations for my usage
 
 ### Theme Structure
@@ -26,12 +30,26 @@ Smigle lagom streamlines the original theme by:
 ```
 smigle-lagom/
 ├── archetypes/         # Template files for new content
-├── assets/             # CSS and other asset files
-├── exampleSite/        # Demo site with example content
-├── i18n/               # Internationalization files
+├── example-site/       # Demo site with example content
 ├── layouts/            # Hugo template files
-└── static/             # Static files (images, etc.)
+│   ├── _default/       # Base template and default pages
+│   ├── _partials/      # Header, footer, table of contents, etc.
+│   ├── _shortcodes/    # Shortcodes
+│   ├── categories/     # Category pages
+│   ├── posts/          # Blog posts
+│   ├── shortcodes/     # Shortcode image
+│   ├── tags/           # Tag pages
+│   ├── wiki/           # Wiki pages
+│   └── all.html        # Generic template for any other page
+├── static/             # CSS, images and scripts
+├── tests/              # Tests of the theme
+├── example-config.yaml # Example configuration
+└── theme.toml          # Theme information
 ```
+
+## Requirements
+
+Hugo 0.158.0 or newer. The theme is tested with 0.158.0 and 0.172.4.
 
 ## Installation
 
@@ -46,14 +64,14 @@ git submodule add https://github.com/ceso/smigle-lagom themes/smigle-lagom
 Then, update your site's configuration file to use the theme:
 
 ```yaml
-# config.yaml
+# hugo.yaml
 theme: smigle-lagom
 ```
 
 Or for TOML:
 
 ```toml
-# config.toml
+# hugo.toml
 theme = "smigle-lagom"
 ```
 
@@ -69,21 +87,26 @@ theme = "smigle-lagom"
 
 ```bash
 # Create a new Hugo site
-hugo new site mysite -f yaml
+hugo new site mysite --format yaml
 cd mysite
 
 # Add theme
 git init
 git submodule add https://github.com/ceso/smigle-lagom themes/smigle-lagom
 
-# Edit config.yaml to set theme: smigle-lagom
-echo 'theme: smigle-lagom' >> config.yaml
+# Set the theme and the section listed on the homepage
+cat >> hugo.yaml << 'EOF'
+theme: smigle-lagom
+params:
+  mainSections:
+  - posts
+EOF
 
 # Create a new post
-hugo new content/posts/my-first-post.md
+hugo new content content/posts/my-first-post.md
 
-# Start development server
-hugo server
+# Start development server, including drafts
+hugo server --buildDrafts
 ```
 
 ### Running the Example Site
@@ -92,15 +115,15 @@ To see a demo of the theme:
 
 ```bash
 git clone https://github.com/ceso/smigle-lagom
-cd smigle-lagom/exampleSite
-hugo server --themesDir ../..
+cd smigle-lagom/example-site
+hugo server --themesDir ../.. --theme smigle-lagom
 ```
 
 Then visit [http://localhost:1313](http://localhost:1313) in your browser.
 
 ## Configuration Reference
 
-Smigle lagom offers extensive configuration options to customize your site. Below is a complete reference based on the provided example configuration file.
+Smigle lagom offers extensive configuration options to customize your site. Below is a complete reference.
 
 ### Basic Configuration
 
@@ -108,7 +131,7 @@ Smigle lagom offers extensive configuration options to customize your site. Belo
 baseURL: localhost  # Your site's base URL
 locale: en-gb  # Language code for your site
 title: Site Title  # Your site's title
-theme: smigle  # Theme name (should be set to smigle-lagom)
+theme: smigle-lagom  # Theme name
 
 pagination:
   pagerSize: 10  # Number of posts per page
@@ -152,7 +175,29 @@ params:
   # Site description (appears in metadata)
   description: "This is the example site description. From Configuration"
 
-  # Latest posts section on homepage
+  # Text below the site title
+  subtitle: "Description about Blog Author"
+
+  # Name in the copyright of the footer
+  author: "Blog Author"
+
+  # Sections listed on the homepage and in the latest posts
+  mainSections:
+  - posts
+
+  # Logo of the header and SVG icon of the site, inside static/
+  brandIconFile: "images/logo.svg"
+
+  # Extra CSS files, inside static/
+  customStylesheets:
+  - css/custom.css
+
+  # Nag that tells visitors to NOT use JavaScript
+  javascriptNag:
+    enabled: false  # Enable/disable the nag
+    messageFile: "static/files/disable-javascript.html"  # Optional message, path from the root of the site
+
+  # Latest posts section below every post
   latest:
     enabled: true  # Enable/disable latest posts section
     count: 3  # Number of posts to display
@@ -178,6 +223,23 @@ params:
     enabled: true  # Enable/disable previous/next navigation
     show_title: false  # Show post titles in navigation
 ```
+
+All of them are optional, but without `mainSections` the homepage lists no posts.
+
+#### Site Icons
+
+`brandIconFile` only changes the logo and the SVG icon. The theme also has its own PNG icons, and browsers can choose those. To replace them, add files with the same name to your site:
+
+* `static/images/favicon-16x16.png`
+* `static/images/favicon-32x32.png`
+* `static/images/apple-touch-icon.png`
+* `static/images/safari-pinned-tab.svg`
+
+#### JavaScript Nag
+
+The theme has no JavaScript and no option to add it. The only exception is this nag from [disable-javascript.org](https://disable-javascript.org), which tells visitors to NOT use JavaScript. It's disabled by default. To enable it, set `javascriptNag.enabled` to `true`.
+
+When the visitor has JavaScript enabled and goes to another tab, the title and the icon of the tab change to something embarrassing. When they come back, a message recommends disabling JavaScript. `javascriptNag.messageFile` replaces that message with your own HTML file.
 
 #### Date Format Reference
 
@@ -209,7 +271,7 @@ You can add custom taxonomies or rename existing ones through this configuration
 
 ## Complete Example Configuration
 
-For reference, here's a complete example configuration that demonstrates all available options:
+For reference, here's a complete example configuration that demonstrates the available options:
 
 ```yaml
 baseURL: localhost
@@ -245,6 +307,13 @@ menu:
 
 params:
   description: "This is the example site description. From Configuration"
+  subtitle: "Description about Blog Author"
+  author: "Blog Author"
+  mainSections:
+  - posts
+  brandIconFile: "images/logo.svg"
+  customStylesheets:
+  - css/custom.css
   latest:
     enabled: true
     count: 3
@@ -267,7 +336,7 @@ taxonomies:
   category: categories
 ```
 
-This configuration should be saved as `config.yaml` in your Hugo site's root directory.
+This configuration should be saved as `hugo.yaml` in your Hugo site's root directory.
 
 ## Content Configuration
 
@@ -282,7 +351,9 @@ date: 2023-07-15T10:00:00
 draft: false
 categories: ["Technology"]
 tags: ["hugo", "tutorial"]
-summary: "A quick introduction to Smigle lagom"
+subtitle: "Shown below the title"
+description: "Shown on the homepage, below the title of the post"
+summary: "Used in the metadata of the page"
 ---
 ```
 
@@ -301,20 +372,34 @@ menu:
 
 ### Custom CSS
 
-To add your own CSS customizations, create a file at `assets/css/custom.css` in your site root. This will be automatically included.
+To add your own CSS customizations, create a file inside `static/` and add it to `customStylesheets`:
 
-Example custom CSS:
+```yaml
+params:
+  customStylesheets:
+  - css/custom.css
+```
+
+Example custom CSS, changing the colors of the theme:
 
 ```css
-/* assets/css/custom.css */
-body {
-  font-family: 'Your Preferred Font', sans-serif;
-}
-
-.site-header {
-  background-color: #f0f0f0;
+/* static/css/custom.css */
+:root {
+  --bgcolor: #000;
+  --fontcolor: #00ff00;
+  --linkcolor: #ff0000;
+  --hovercolor: #ff7d00;
+  --visitedcolor: #5bf;
+  --headingcolor: #fff;
+  --brandcolor: #fefefe;
 }
 ```
+
+The wiki pages don't load `customStylesheets`.
+
+### Custom Footer
+
+To add something at the end of the footer, create `layouts/_partials/blank_footer.html` in your site.
 
 ### Content Organization
 
@@ -323,37 +408,56 @@ Smigle lagom works best with the following content structure:
 ```
 content/
 ├── posts/           # Blog posts
-├── pages/           # Static pages
-└── about/           # About page
-    └── index.md
+├── about/           # About page
+│   └── index.md
+├── cheatsheets/     # Wiki pages
+│   └── _index.md    # Needs type: wiki
+└── resources/       # Wiki pages
+    └── _index.md    # Needs type: wiki
 ```
 
-### Front Matter Options
+#### Other Sections
+
+`posts` and the pages of type `wiki` have their own templates. Any other page or section, for example `content/projects/`, uses a generic one (`layouts/all.html`): the title, the content and, for a section, the list of its pages.
+
+### Wiki Pages
+
+The wiki pages have a sidebar with all the pages and subsections of their section. The sidebar only works in the sections `cheatsheets` and `resources`.
+
+Set the type once in the `_index.md` of the section, for all its pages:
 
 ```yaml
 ---
-title: "My Post Title"
-date: 2023-07-15T10:00:00-05:00
-draft: false
-categories: ["Technology"]
-tags: ["hugo", "tutorial"]
-summary: "Optional summary that will be displayed in lists"
+title: "Cheatsheets"
+cascade:
+  type: wiki
 ---
 ```
 
 ## Advanced Usage
 
-### Custom Shortcodes
+### Shortcodes
 
-Smigle lagom supports all built-in Hugo shortcodes plus any you create in your site's `layouts/shortcodes` directory.
+Besides the built-in shortcodes of Hugo, the theme has these:
 
-### Image Handling
-
-For responsive images:
+| Shortcode | What it does | Parameters |
+|-----------|--------------|------------|
+| `big_text` | Text twice as big, in orange | |
+| `image` | Image | `src`, `alt`, `position` (`left` by default, or `center`) |
+| `notice` | Highlighted box, accepts Markdown | |
+| `youtube` | Thumbnail with a link to the video, without an embedded player | `id`, `title` |
 
 ```markdown
-{{< figure src="/images/my-image.jpg" title="Image Title" alt="Image description" >}}
+Channel {{< big_text >}}128{{< /big_text >}}
+
+{{< image src="/images/my-image.jpg" alt="Image description" position="center" >}}
+
+{{< notice >}}Something **important**{{< /notice >}}
+
+{{< youtube id="VIDEO_ID" title="Video title" >}}
 ```
+
+You can add your own in the `layouts/_shortcodes` directory of your site.
 
 ### Taxonomies
 
@@ -368,42 +472,52 @@ taxonomies:
 
 ## Updating the Theme
 
-To update the theme when used as a git submodule:
+To update the theme to a [release](https://github.com/ceso/smigle-lagom/releases) when used as a git submodule:
 
 ```bash
-git submodule update --remote --merge
+cd themes/smigle-lagom
+git fetch --tags
+git checkout v1.0.0
 ```
 
-Or for all submodules:
-
-```bash
-git submodule foreach git pull origin main
-```
+Then commit the change of `themes/smigle-lagom` in your site.
 
 ## Troubleshooting
 
 ### Common Issues
 
-1. **Theme not loading**: Ensure your `config.yaml` has `theme: smigle-lagom` (or `theme = "smigle-lagom"` in TOML)
+1. **Theme not loading**: Ensure your `hugo.yaml` has `theme: smigle-lagom` (or `theme = "smigle-lagom"` in TOML)
 
 2. **Styling problems**: Check for CSS conflicts with custom CSS
 
 3. **Missing content**: Verify your content is not marked as `draft: true` unless using the `--buildDrafts` flag
+
+4. **Empty homepage**: Set `mainSections` in the parameters
 
 ## Contributing
 
 Contributions to Smigle lagom are welcome! Please follow these steps:
 
 1. Fork the repository
-2. Create a feature branch: `git checkout -b my-new-feature`
-3. Commit your changes: `git commit -am 'Add some feature'`
-4. Push to the branch: `git push origin my-new-feature`
+2. Create a feature branch: `git checkout -b feature/my-new-feature`
+3. Commit your changes: `git commit -am 'feature: add something'`
+4. Push to the branch: `git push origin feature/my-new-feature`
 5. Submit a pull request
 
 Before submitting your PR, please:
 - Ensure your code follows the project's style
-- Test your changes thoroughly
+- Run the tests, they need `hugo` and Python 3: `python3 -m unittest discover --start-directory tests`
 - Update documentation as needed
+
+### Versions
+
+Every push to `main` that passes the lint and the tests publishes a new version. The commit messages decide which one:
+
+| Commit | New version |
+|--------|-------------|
+| `feature!:`, `fix!:` or a line starting with `BREAKING CHANGE:` | v**2**.0.0 |
+| `feature:` | v1.**1**.0 |
+| Anything else (`fix:`, `docs:`, `test:`...) | v1.0.**1** |
 
 ## License
 

@@ -1,0 +1,15 @@
+{{- /* layouts/all.html */ -}}
+{{ define "main" }}
+  <main>
+    <h1>{{ .Title }}</h1>
+    {{ .Content }}
+    {{ if not .IsPage }}
+      <ul>
+        {{ range .Pages }}
+          <li><a href="{{ .RelPermalink }}">{{ .Title }}</a></li>
+        {{ end }}
+      </ul>
+    {{ end }}
+  </main>
+{{ end }}
+{{- /* # eof */ -}}

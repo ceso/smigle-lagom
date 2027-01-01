@@ -54,6 +54,9 @@ jobs:
           --panicOnWarning
           --renderToMemory
 
+      - name: Run the tests
+        run: python3 -m unittest discover --start-directory smigle-lagom/tests --verbose
+
   release:
     if: github.event_name == 'push'
     needs:
