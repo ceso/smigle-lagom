@@ -1,0 +1,6 @@
+{{- $params := .page.Site.Params -}}
+{{- $format := $params.dateFmt | default (cond (isset $params "timefmt") "2006-01-02" .default) -}}
+{{- if and $params.timeFmt (ne (.date.Format "15:04:05") "00:00:00") -}}
+  {{- $format = printf "%s %s" $format $params.timeFmt -}}
+{{- end -}}
+<time>{{ .date.Format $format }}</time>

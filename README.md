@@ -210,6 +210,7 @@ params:
   # Date format configurations
   abbrDateFmt: "01/02"  # Abbreviated date format for lists
   dateFmt: "06/01/02"  # Full date format for post meta
+  timeFmt: "15:04"  # Time shown after the date, only for posts with a time
 
   # Social links (appears in footer)
   social:
@@ -251,11 +252,14 @@ The date format uses Go's time formatting syntax:
 - `2006`: Year (4-digit)
 - `Jan`: Month (abbreviated)
 - `January`: Month (full name)
+- `15:04`: Hour (24-hour) and minutes
 
 Examples:
 - `"01/02"` becomes "07/15" for July 15
 - `"06/01/02"` becomes "23/07/15" for July 15, 2023
 - `"January 2, 2006"` becomes "July 15, 2023"
+
+With `timeFmt`, a post with `date: 2023-07-15T10:00:00` also shows its time. A post with only a date, or with a time of exactly `00:00:00`, shows only the date.
 
 ### Taxonomies Configuration
 

@@ -110,6 +110,14 @@ class ParametersTest(unittest.TestCase):
         html = build({"dateFmt": "02.01.2006"})["posts/second/index.html"]
         self.assertIn("<time>02.01.2026</time>", html)
 
+    def test_time_is_shown_only_for_posts_with_a_time(self):
+        page = "---\ntitle: Timed\ndate: 2026-01-04T20:43:33-03:00\n---\nText\n"
+        pages = build({"dateFmt": "2006-01-02", "timeFmt": "15:04"}, {"content/posts/timed.md": page})
+        self.assertIn("<time>2026-01-04 20:43</time>", pages["posts/timed/index.html"])
+        self.assertIn("<time>2026-01-02</time>", pages["posts/second/index.html"])
+        self.assertIn("<time>2026-01-04 20:43</time>", pages["index.html"])
+        self.assertIn("<time>2026-01-02</time>", pages["index.html"])
+
     def test_post_navigation(self):
         html = build({"post_nav": {"enabled": True}})["posts/second/index.html"]
         self.assertIn("Previous Post</a>", html)
