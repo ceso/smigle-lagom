@@ -18,7 +18,7 @@ POSTS = {
 }
 
 
-def build(params=None, files=None, **config):
+def build(params=None, files=None, minify=False, **config):
     site_config = {
         "baseURL": "https://example.org/",
         "title": "Test Site",
@@ -34,7 +34,7 @@ def build(params=None, files=None, **config):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(content if isinstance(content, bytes) else content.encode())
         result = subprocess.run(
-            ["hugo", "--source", site, "--themesDir", THEME.parent, "--destination", site / "public", "--panicOnWarning"],
+            ["hugo", "--source", site, "--themesDir", THEME.parent, "--destination", site / "public", "--panicOnWarning", f"--minify={str(minify).lower()}"],
             capture_output=True,
             text=True,
         )
@@ -57,9 +57,9 @@ def png(width=8, height=8):
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b"")
 
 
-def build_terminal(body, prompt="me@host:~$", files=None):
+def build_terminal(body, prompt="me@host:~$", files=None, **options):
     page = f'---\ntitle: Tested\n---\n{{{{< terminal prompt="{prompt}" >}}}}\n{body}\n{{{{< /terminal >}}}}\n'
-    html = build(files={"content/posts/tested.md": page, "assets/photo.png": png(), **(files or {})})
+    html = build(files={"content/posts/tested.md": page, "assets/photo.png": png(), **(files or {})}, **options)
     return html["posts/tested/index.html"]
 
 
@@ -248,7 +248,7 @@ class TerminalTest(unittest.TestCase):
     def test_commands_and_output(self):
         html = build_terminal("$ whoami\nme\n\n$ id")
         self.assertRegex(html, r'me@host:~\$</span> <span class="terminal-command"[^>]*>whoami</span>')
-        self.assertRegex(html, r'<div class="terminal-line terminal-output"[^>]*>me</div><br>')
+        self.assertRegex(html, r'<span class="terminal-line terminal-output"[^>]*>me</span><br>')
         self.assertEqual(html.count('class="terminal-command"'), 2)
         self.assertEqual(html.count('class="terminal-cursor"'), 1)
 
@@ -259,12 +259,18 @@ class TerminalTest(unittest.TestCase):
         self.assertIn("--typing: 0.30s; --length: 6", html)
 
     def test_long_lists_break_after_a_comma(self):
-        self.assertIn("one,<wbr>two,<wbr>three</div>", build_terminal("one,two,three"))
+        self.assertIn("one,<wbr>two,<wbr>three</span>", build_terminal("one,two,three"))
 
     def test_long_lists_continue_in_their_column(self):
         html = build_terminal("cloud  2 aws,azure\nText, with a comma")
-        self.assertRegex(html, r'--indent: 9">cloud  2 aws,<wbr>azure</div>')
-        self.assertRegex(html, r'--indent: 0">Text,<wbr> with a comma</div>')
+        self.assertRegex(html, r'--indent: 9">cloud  2 aws,<wbr>azure</span>')
+        self.assertRegex(html, r'--indent: 0">Text,<wbr> with a comma</span>')
+
+    def test_columns_survive_minify(self):
+        image = '{{< terminal_image src="photo.png" alt="" >}}\nA: one\n   two\n{{< /terminal_image >}}'
+        html = build_terminal(f"cloud    2  aws\n{image}", minify=True)
+        self.assertIn("cloud    2  aws", html)
+        self.assertIn("<br>   two", html)
 
     def test_text_is_never_html(self):
         attack = "<script>alert(1)</script><img src=x onerror=alert(1)>"
