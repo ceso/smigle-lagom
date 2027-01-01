@@ -5,7 +5,7 @@
         <article>
             <h2><a href="{{ .Permalink }}">{{ .Title }}</a></h2>
             <div>{{ partial "postMetaDetailed.html" . }}</div>
-            <p>{{ .Params.description }}</p>
+            <p>{{ .Description }}</p>
         </article>
 		{{ end }}
 		{{ partial "pagination.html" . }}

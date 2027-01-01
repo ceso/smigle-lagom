@@ -8,7 +8,7 @@ description = "Minimal Hugo theme using a Monospace font and free from tracking 
 homepage = "https://github.com/ceso/smigle-lagom"
 tags = ["blog", "portfolio", "minimal", "monospace", "simple", "clean", "dark", "responsive", "fast", "no-tracking", "privacy"]
 features = ["disable-javascript.org"]
-min_version = "0.110.0"
+min_version = "0.158.0"
 
 [author]
   name = "Leandro Lemos"
@@ -24,4 +24,4 @@ min_version = "0.110.0"
   [module.hugoVersion]
     extended = false
     max = ""
-    min = "0.93.0"
+    min = "0.158.0"

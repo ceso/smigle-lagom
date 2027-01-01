@@ -106,11 +106,12 @@ Smigle lagom offers extensive configuration options to customize your site. Belo
 
 ```yaml
 baseURL: localhost  # Your site's base URL
-languageCode: en-gb  # Language code for your site
+locale: en-gb  # Language code for your site
 title: Site Title  # Your site's title
 theme: smigle  # Theme name (should be set to smigle-lagom)
 
-paginate: 10  # Number of posts per page
+pagination:
+  pagerSize: 10  # Number of posts per page
 ```
 
 ### Menu Configuration
@@ -150,28 +151,28 @@ Smigle lagom provides several customization parameters:
 params:
   # Site description (appears in metadata)
   description: "This is the example site description. From Configuration"
-  
+
   # Latest posts section on homepage
   latest:
     enabled: true  # Enable/disable latest posts section
     count: 3  # Number of posts to display
-  
+
   # Content license information (appears in footer)
   license:
     name: CC BY-SA 4.0
     url: https://creativecommons.org/licenses/by-sa/4.0/#main-content-marker
-  
+
   # Date format configurations
   abbrDateFmt: "01/02"  # Abbreviated date format for lists
   dateFmt: "06/01/02"  # Full date format for post meta
-  
+
   # Social links (appears in footer)
   social:
   - name: GitHub
     url: https://github.com/ceso/smigle-lagom
   - name: "RSS"
     url: /index.xml
-  
+
   # Post navigation options
   post_nav:
     enabled: true  # Enable/disable previous/next navigation
@@ -212,11 +213,12 @@ For reference, here's a complete example configuration that demonstrates all ava
 
 ```yaml
 baseURL: localhost
-languageCode: en-gb
+locale: en-gb
 title: Site Title
 theme: smigle-lagom
 
-paginate: 10
+pagination:
+  pagerSize: 10
 
 menu:
   main:

@@ -1,9 +1,10 @@
 baseURL: localhost
-languageCode: en-gb
+locale: en-gb
 title: Site Title
 theme: smigle
 
-paginate: 10
+pagination:
+  pagerSize: 10
 
 menu:
   main:
@@ -50,4 +51,3 @@ params:
 taxonomies:
   tags: tags
   category: categories
-

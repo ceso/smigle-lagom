@@ -41,7 +41,7 @@
     {{- $d := index $e "depth" -}}
     {{- $isLast := index $e "isLast" -}}
     {{- $prefix := "" -}}
-    
+
     {{- if gt $d 1 -}}
       {{- range $level := seq 1 (sub $d 1) -}}
         {{- /* Find nearest ancestor at this level walking backwards */ -}}
@@ -62,7 +62,7 @@
         {{- end -}}
       {{- end -}}
     {{- end -}}
-    
+
     {{- $branch := cond $isLast "└── " "├── " -}}
     {{- $prefix | safeHTML -}}{{- $branch | safeHTML -}}<a href="{{ index $e "href" }}">{{ index $e "text" }}</a>{{ printf "\n" }}
   {{- end -}}
